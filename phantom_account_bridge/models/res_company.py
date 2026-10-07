@@ -1,6 +1,7 @@
 import logging
 
 import pytz
+from markupsafe import Markup
 
 from odoo import _, fields, models
 from odoo.exceptions import AccessError, UserError
@@ -348,7 +349,17 @@ class ResCompany(models.Model):
             if has_errors else
             _("Phantom processing finished successfully for %(company)s", company=self.name)
         )
-        body = _(
+        # Markup(), not a plain str: _()'s own return value isn't flagged as
+        # safe HTML, so the literal <br/> tags get treated as plain text
+        # somewhere downstream the composed notification email (shown
+        # verbatim as "<br/>" instead of a line break) -- same pattern
+        # Odoo core itself uses for this exact case, e.g.
+        # gamification_challenge.py's own message_notify bodies. Safe to
+        # wrap the whole already-formatted string here (no html_escape
+        # needed on the substituted values): every interpolated value is
+        # either an int or our own internally-generated review_note text,
+        # never free text from Phantom or any other untrusted source.
+        body = Markup(_(
             "Invoices processed: %(invoices_processed)s (errors: %(invoices_error)s)<br/>"
             "Receipts processed: %(receipts_processed)s (errors: %(receipts_error)s)<br/>"
             "%(review_note)s",
@@ -363,7 +374,7 @@ class ResCompany(models.Model):
                 )
                 if has_errors else _("No errors.")
             ),
-        )
+        ))
         self.env["mail.thread"].message_notify(
             partner_ids=recipients.ids,
             subject=subject,

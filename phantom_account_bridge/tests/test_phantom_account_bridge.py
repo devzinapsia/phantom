@@ -2,6 +2,8 @@ import time
 from datetime import date
 from unittest.mock import patch
 
+from markupsafe import Markup
+
 from odoo import Command, fields
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.exceptions import AccessError
@@ -446,6 +448,11 @@ class TestPhantomAccountBridge(AccountTestInvoicingCommon):
         self.assertIn(responsible.partner_id.id, kwargs["partner_ids"])
         self.assertIn("successfully", kwargs["subject"])
         self.assertIn("Invoices processed: 1", kwargs["body"])
+        # Must be real markup, not a plain str -- otherwise the <br/> tags
+        # show up as literal text in the sent email instead of line
+        # breaks (reported in production, 2026-10-07).
+        self.assertIsInstance(kwargs["body"], Markup)
+        self.assertIn("<br/>", kwargs["body"])
 
     def test_notification_summary_reports_errors(self):
         responsible = self.env["res.users"].with_context(no_reset_password=True).create({
