@@ -8,7 +8,7 @@
             <xpath expr="//div[hasclass('oe_title')]" position="before">
                 <div class="oe_button_box" name="button_box">
                     <button name="action_view_account_move" type="object" class="oe_stat_button"
-                        icon="fa-pencil-square-o" invisible="not account_move_id">
+                        icon="edit_square" invisible="not account_move_id">
                         <field name="account_move_id" widget="statinfo" string="Invoice"/>
                     </button>
                 </div>

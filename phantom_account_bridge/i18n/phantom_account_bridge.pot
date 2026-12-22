@@ -1,0 +1,517 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* phantom_account_bridge
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0+e\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-22 17:54+0000\n"
+"PO-Revision-Date: 2026-12-22 17:54+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: phantom_account_bridge
+#: model_terms:ir.ui.view,arch_db:phantom_account_bridge.view_account_payment_form
+#: model_terms:ir.ui.view,arch_db:phantom_account_bridge.view_move_form
+msgid "<span class=\"o_stat_text\">Phantom</span>"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.module.module,description:base.module_phantom_account_bridge
+msgid ""
+"========================\n"
+"Phantom Account Bridge\n"
+"========================\n"
+"\n"
+"Turns pending ``phantom.invoice``/``phantom.receipt`` staging records\n"
+"(imported by ``phantom_connector``) into real Argentine ``account.move``\n"
+"invoices and ``account.payment`` receipts, matching customers by\n"
+"identification (CUIT/DNI + document number, not a Phantom-specific field),\n"
+"and reconciling a receipt against its associated invoice when Phantom\n"
+"reports that link.\n"
+"\n"
+"Every invoice created this way carries a configurable\n"
+"``account.move.classification`` tag, making the whole batch easy to filter\n"
+"and report on.\n"
+"\n"
+"This version of the module is for Odoo 20.0.\n"
+"\n"
+"**Table of contents**\n"
+"\n"
+".. contents::\n"
+"   :local:\n"
+"\n"
+"Configuration\n"
+"=============\n"
+"\n"
+"Go to **Phantom ‣ Configuration** (the same dedicated screen added by\n"
+"``phantom_connector``, visible to **Administrator** users only), in the\n"
+"**Documents** section (only shown once **Enable Phantom integration** is\n"
+"checked):\n"
+"\n"
+"* **Sales journal**: the journal used for every invoice/credit note/debit\n"
+"  note created from Phantom. Must be configured for AFIP documents\n"
+"  (``l10n_latam_use_documents``), like any other Argentine sales journal.\n"
+"* **Receipt journal**: the bank/cash journal used for every payment\n"
+"  created from Phantom.\n"
+"* **Default product**: the only product used on invoice lines -- Phantom\n"
+"  does not report products mappable to Odoo, only free text in\n"
+"  \"Detalle\".\n"
+"* **Analytic account**: applied at 100% to every invoice line created by\n"
+"  this integration. Optional.\n"
+"* **Classification**: applied to every invoice created by this\n"
+"  integration (from ``account_move_classification``), so they can be\n"
+"  filtered/reported on separately from manually-entered invoices.\n"
+"* **Creation time**: only shown in Automatic mode. Local time of day, in\n"
+"  the \"Import timezone\" from ``phantom_connector``, at which the\n"
+"  automatic document-creation cron runs, once per day.\n"
+"\n"
+"Usage\n"
+"=====\n"
+"\n"
+"Once configured, this module processes every ``pending`` Phantom invoice/\n"
+"receipt of the current company -- manually via **Phantom ‣ Import now**\n"
+"(processes both staging import and document creation), or automatically\n"
+"once a day if the company's processing mode is Automatic, using the same\n"
+"\"Creation time\" mechanism as the import cron.\n"
+"\n"
+"Customer matching\n"
+"------------------\n"
+"\n"
+"Customers are matched by identification, never by Phantom's own \"IDA\":\n"
+"``res.partner`` is never extended with a Phantom-specific field. Phantom's\n"
+"\"Doc_Tipo\" is an AFIP identification-type code. \"Documento\" is matched\n"
+"against the contact's Tax ID when it is a CUIT, and against its additional\n"
+"identifiers when it is a DNI, CUIL or another document. If a partner with\n"
+"that document already exists, it is reused as-is --\n"
+"existing data is never overwritten, so manual edits in Odoo are safe. If\n"
+"none exists, a new one is created from \"RS\" (name), \"Dirección\" (street)\n"
+"and \"Ciudad\" (city).\n"
+"\n"
+"Invoice creation\n"
+"------------------\n"
+"\n"
+"Phantom's \"Tipo\" (Factura/NC/ND) maps to Odoo as follows:\n"
+"\n"
+"======== ================= ==========================================\n"
+"Tipo     move_type         l10n_latam.document.type.internal_type\n"
+"======== ================= ==========================================\n"
+"Factura  out_invoice       invoice\n"
+"ND       out_invoice       debit_note\n"
+"NC       out_refund        credit_note\n"
+"======== ================= ==========================================\n"
+"\n"
+"\"ND\" (debit note) has no dedicated ``move_type`` in Odoo/Argentina: like\n"
+"\"Factura\", it is an ``out_invoice``, distinguished only by its document\n"
+"type. The specific document type is found by combining the mapped\n"
+"``internal_type`` above with Phantom's \"Tipo_Comp\" letter (A/B/C) via\n"
+"``l10n_ar_letter``.\n"
+"\n"
+"\"Detalle\" is parsed into one invoice line per item (format ``ID_ART,\n"
+"DESCRIPCIÓN, NETO, %IMP, TOTAL;``, repeated, separated by ``;``), all\n"
+"using the configured **Default product**. Each item's \"%IMP\" is matched\n"
+"to an existing sale ``account.tax`` at that exact percentage in the\n"
+"company; if none is found, the record is left in **Error** rather than\n"
+"posting an invoice with the wrong (or no) VAT -- add the missing tax\n"
+"rate to the company's chart of accounts and it will be picked up on the\n"
+"next run. If \"Detalle\" can't be parsed into any item, a single fallback\n"
+"line is created from the staging record's own totals.\n"
+"\n"
+"Every invoice is posted immediately (not left in draft) and tagged with\n"
+"the configured **Classification**.\n"
+"\n"
+"Receipt creation\n"
+"------------------\n"
+"\n"
+"Each pending receipt becomes a posted ``account.payment``\n"
+"(``payment_type = 'inbound'``, ``partner_type = 'customer'``) for\n"
+"\"Importe_Total\", on the configured **Receipt journal**.\n"
+"\n"
+"Imputation (reconciliation)\n"
+"-----------------------------\n"
+"\n"
+"If an invoice's \"Comp_Asociado\" (associated receipt number) is set:\n"
+"\n"
+"* If that receipt has already been turned into a payment, they are\n"
+"  reconciled immediately.\n"
+"* If not yet (processing order, or the receipt arrives in a later\n"
+"  Phantom run), the invoice is still created normally -- it is only\n"
+"  flagged internally for a reconciliation retry, which is attempted\n"
+"  again on every subsequent creation run until the receipt shows up.\n"
+"  This is not an error.\n"
+"\n"
+"If \"Comp_Asociado\" is empty, the invoice (and any receipt for that\n"
+"customer) is simply left unreconciled -- a normal \"on account\" payment,\n"
+"not a problem to flag.\n"
+"\n"
+"Errors and traceability\n"
+"-------------------------\n"
+"\n"
+"A failure on one invoice or receipt (e.g. missing tax rate, unknown\n"
+"document type/letter) never stops the rest of the batch: that record is\n"
+"left in **Error** with the failure message, and everything else is\n"
+"processed normally.\n"
+"\n"
+"Every ``phantom.invoice``/``phantom.receipt`` that was successfully\n"
+"processed shows a smart button to its real ``account.move``/\n"
+"``account.payment``; the reverse is also true, so tracing \"why does this\n"
+"invoice exist\" or \"what did this Phantom voucher become\" both work from\n"
+"either side.\n"
+"\n"
+"Bug Tracker\n"
+"===========\n"
+"\n"
+"Bugs are tracked on\n"
+"`GitHub Issues <https://github.com/devzinapsia/phantom/issues>`_.\n"
+"In case of trouble, please check there if your issue has already been\n"
+"reported.\n"
+"\n"
+"Credits\n"
+"=======\n"
+"\n"
+"Authors\n"
+"-------\n"
+"\n"
+"* Zinapsia\n"
+"\n"
+"Maintainers\n"
+"-----------\n"
+"\n"
+"This module is maintained by Zinapsia.\n"
+"\n"
+"This module is part of the\n"
+"`phantom <https://github.com/devzinapsia/phantom>`_\n"
+"project.\n"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_settings_wizard__phantom_analytic_account_id
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_res_company__phantom_analytic_account_id
+msgid "Analytic account"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,help:phantom_account_bridge.field_res_company__phantom_analytic_account_id
+msgid "Applied at 100% to every invoice line created by this integration."
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,help:phantom_account_bridge.field_res_company__phantom_classification_id
+msgid ""
+"Applied to every invoice created by this integration, to make them easy to "
+"filter/report on."
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_settings_wizard__phantom_classification_id
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_res_company__phantom_classification_id
+msgid "Classification"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model,name:phantom_account_bridge.model_res_company
+msgid "Company"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.module.module,summary:base.module_phantom_account_bridge
+msgid ""
+"Create real invoices, receipts and reconciliations from Phantom staging data"
+msgstr ""
+
+#. module: phantom_account_bridge
+#. odoo-python
+#: code:addons/phantom_account_bridge/models/phantom_staging_mixin.py:0
+msgid "Created by the Phantom integration (automatic process)."
+msgstr ""
+
+#. module: phantom_account_bridge
+#. odoo-python
+#: code:addons/phantom_account_bridge/models/phantom_staging_mixin.py:0
+msgid "Created by the Phantom integration (manual process)."
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_settings_wizard__phantom_create_hour
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_res_company__phantom_create_hour
+msgid "Creation time"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_settings_wizard__phantom_default_product_id
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_res_company__phantom_default_product_id
+msgid "Default product"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_account_move__display_name
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_account_payment__display_name
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_invoice__display_name
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_receipt__display_name
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_settings_wizard__display_name
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_staging_mixin__display_name
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_res_company__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model_terms:ir.ui.view,arch_db:phantom_account_bridge.phantom_settings_wizard_form_view
+msgid "Documents"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_account_move__id
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_account_payment__id
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_invoice__id
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_receipt__id
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_settings_wizard__id
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_staging_mixin__id
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_res_company__id
+msgid "ID"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_invoice__account_move_id
+#: model_terms:ir.ui.view,arch_db:phantom_account_bridge.phantom_invoice_form_view
+msgid "Invoice"
+msgstr ""
+
+#. module: phantom_account_bridge
+#. odoo-python
+#: code:addons/phantom_account_bridge/models/res_company.py:0
+msgid ""
+"Invoices processed: %(invoices_processed)s (errors: "
+"%(invoices_error)s)<br/>Receipts processed: %(receipts_processed)s (errors: "
+"%(receipts_error)s)<br/>%(review_note)s"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model,name:phantom_account_bridge.model_account_move
+msgid "Journal Entry"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_res_company__phantom_last_creation_run_date
+msgid "Last automatic creation (local date)"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,help:phantom_account_bridge.field_res_company__phantom_last_creation_run_date
+msgid ""
+"Local date the automatic creation cron last ran for this company. Used only "
+"to avoid running twice on the same local day; manual creation runs do not "
+"change it."
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,help:phantom_account_bridge.field_res_company__phantom_create_hour
+msgid ""
+"Local time of day (in the 'Import timezone' setting above) at which the "
+"automatic document-creation cron runs for this company, once per day. Only "
+"used in automatic processing mode."
+msgstr ""
+
+#. module: phantom_account_bridge
+#. odoo-python
+#: code:addons/phantom_account_bridge/models/phantom_invoice.py:0
+msgid ""
+"No document type found for letter '%(letter)s' and type '%(doc_type)s'."
+msgstr ""
+
+#. module: phantom_account_bridge
+#. odoo-python
+#: code:addons/phantom_account_bridge/models/res_company.py:0
+msgid "No errors."
+msgstr ""
+
+#. module: phantom_account_bridge
+#. odoo-python
+#: code:addons/phantom_account_bridge/models/phantom_staging_mixin.py:0
+msgid ""
+"No identification type found for Phantom document type code '%(doc_type)s'."
+msgstr ""
+
+#. module: phantom_account_bridge
+#. odoo-python
+#: code:addons/phantom_account_bridge/models/phantom_invoice.py:0
+msgid "No sale tax found for %(tax_percent)s%% in company %(company)s."
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model_terms:ir.ui.view,arch_db:phantom_account_bridge.phantom_settings_wizard_form_view
+msgid "Notifications"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,help:phantom_account_bridge.field_res_company__phantom_notify_user_ids
+msgid ""
+"Notified by email every time Phantom document creation finishes (manual "
+"'Process now' or the automatic cron) with at least one record processed -- "
+"whether it succeeded, how many invoices/receipts were created, and how many "
+"need review. Empty means no notification is sent."
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model,name:phantom_account_bridge.model_account_payment
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_receipt__account_payment_id
+msgid "Payment"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_invoice__pending_reconciliation
+msgid "Pending Reconciliation"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.module.module,shortdesc:base.module_phantom_account_bridge
+msgid "Phantom Account Bridge"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_account_bank_statement_line__phantom_invoice_ids
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_account_move__phantom_invoice_ids
+msgid "Phantom Invoice"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model,name:phantom_account_bridge.model_phantom_invoice
+msgid "Phantom Invoice (staging)"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_account_payment__phantom_receipt_ids
+msgid "Phantom Receipt"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model,name:phantom_account_bridge.model_phantom_receipt
+msgid "Phantom Receipt (staging)"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model,name:phantom_account_bridge.model_phantom_settings_wizard
+msgid "Phantom Settings"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model,name:phantom_account_bridge.model_phantom_staging_mixin
+msgid "Phantom Staging Upsert Mixin"
+msgstr ""
+
+#. module: phantom_account_bridge
+#. odoo-python
+#: code:addons/phantom_account_bridge/models/res_company.py:0
+msgid "Phantom document creation failed for %(company)s"
+msgstr ""
+
+#. module: phantom_account_bridge
+#. odoo-javascript
+#: code:addons/phantom_account_bridge/static/src/components/phantom_dashboard/phantom_dashboard_patch.js:0
+msgid "Phantom document creation finished"
+msgstr ""
+
+#. module: phantom_account_bridge
+#. odoo-python
+#: code:addons/phantom_account_bridge/models/res_company.py:0
+msgid "Phantom integration is not enabled for %(company)s."
+msgstr ""
+
+#. module: phantom_account_bridge
+#. odoo-python
+#: code:addons/phantom_account_bridge/models/res_company.py:0
+msgid "Phantom processing finished successfully for %(company)s"
+msgstr ""
+
+#. module: phantom_account_bridge
+#. odoo-python
+#: code:addons/phantom_account_bridge/models/res_company.py:0
+msgid "Phantom processing finished with errors for %(company)s"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.actions.server,name:phantom_account_bridge.ir_cron_phantom_create_ir_actions_server
+msgid "Phantom: automatic document creation"
+msgstr ""
+
+#. module: phantom_account_bridge
+#. odoo-javascript
+#: code:addons/phantom_account_bridge/static/src/components/phantom_dashboard/phantom_dashboard_patch.js:0
+msgid "Process now"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model_terms:ir.ui.view,arch_db:phantom_account_bridge.phantom_receipt_form_view
+msgid "Receipt"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_settings_wizard__phantom_receipt_journal_id
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_res_company__phantom_receipt_journal_id
+msgid "Receipt journal"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_settings_wizard__phantom_notify_user_ids
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_res_company__phantom_notify_user_ids
+msgid "Responsible users"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_settings_wizard__phantom_sales_journal_id
+#: model:ir.model.fields,field_description:phantom_account_bridge.field_res_company__phantom_sales_journal_id
+msgid "Sales journal"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,help:phantom_account_bridge.field_phantom_invoice__pending_reconciliation
+msgid ""
+"Set when this invoice has an associated receipt number but that receipt "
+"wasn't processed into a real payment yet. Retried on every creation run "
+"until it can be reconciled."
+msgstr ""
+
+#. module: phantom_account_bridge
+#. odoo-python
+#: code:addons/phantom_account_bridge/models/res_company.py:0
+msgid ""
+"Some records need review -- check the 'Error' filter on Phantom "
+"Invoices/Receipts."
+msgstr ""
+
+#. module: phantom_account_bridge
+#. odoo-python
+#: code:addons/phantom_account_bridge/models/res_company.py:0
+msgid ""
+"The automatic Phantom document creation failed for %(company)s: %(error)s"
+msgstr ""
+
+#. module: phantom_account_bridge
+#: model:ir.model.fields,help:phantom_account_bridge.field_res_company__phantom_default_product_id
+msgid ""
+"The only product used on invoice lines created by this integration -- "
+"Phantom does not report products mappable to Odoo, only free text in "
+"'Detalle'."
+msgstr ""
+
+#. module: phantom_account_bridge
+#. odoo-python
+#: code:addons/phantom_account_bridge/models/phantom_staging_mixin.py:0
+msgid "Unknown Phantom customer"
+msgstr ""
+
+#. module: phantom_account_bridge
+#. odoo-python
+#: code:addons/phantom_account_bridge/models/phantom_invoice.py:0
+msgid "Unknown Phantom document type '%(doc_type)s'."
+msgstr ""
+
+#. module: phantom_account_bridge
+#. odoo-python
+#: code:addons/phantom_account_bridge/models/res_company.py:0
+msgid "You are not allowed to trigger Phantom document creation."
+msgstr ""

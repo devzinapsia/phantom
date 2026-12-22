@@ -7,6 +7,8 @@ from markupsafe import Markup
 from odoo import Command, fields
 from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.exceptions import AccessError
+from odoo.tests import new_test_user
+from odoo.tools import mute_logger
 
 SAMPLE_INVOICE_ROW = {
     "Tipo": "Factura",
@@ -84,7 +86,6 @@ class TestPhantomAccountBridge(AccountTestInvoicingCommon):
             "l10n_ar_afip_start_date": time.strftime("%Y-01-01"),
         })
         cls.company.partner_id.write({
-            "l10n_latam_identification_type_id": cls.env.ref("l10n_ar.it_cuit").id,
             "vat": "30111111118",
             "country_id": cls.env.ref("base.ar").id,
         })
@@ -141,9 +142,7 @@ class TestPhantomAccountBridge(AccountTestInvoicingCommon):
         self.assertAlmostEqual(move.amount_untaxed, 1000.00)
         self.assertAlmostEqual(move.amount_tax, 210.00)
         # Letter "A" -> CUIT + Responsable Inscripto.
-        self.assertEqual(
-            move.partner_id.l10n_latam_identification_type_id, self.env.ref("l10n_ar.it_cuit")
-        )
+        self.assertEqual(move.partner_id.l10n_ar_afip_code, "80")
         self.assertEqual(
             move.partner_id.l10n_ar_afip_responsibility_type_id, self.env.ref("l10n_ar.res_IVARI")
         )
@@ -163,9 +162,9 @@ class TestPhantomAccountBridge(AccountTestInvoicingCommon):
         staging.invalidate_recordset()
 
         partner = staging.account_move_id.partner_id
-        self.assertEqual(partner.l10n_latam_identification_type_id, self.env.ref("l10n_ar.it_dni"))
+        self.assertEqual(partner.l10n_ar_afip_code, "96")
         self.assertEqual(partner.l10n_ar_afip_responsibility_type_id, self.env.ref("l10n_ar.res_CF"))
-        self.assertEqual(partner.vat, "12345678")
+        self.assertEqual(partner.l10n_ar_afip_id_value, "12345678")
 
     def test_missing_cae_leaves_afip_fields_empty(self):
         staging = self._create_invoice_staging(
@@ -289,6 +288,7 @@ class TestPhantomAccountBridge(AccountTestInvoicingCommon):
         )
         self.assertFalse(receivable_line.reconciled)
 
+    @mute_logger("odoo.addons.phantom_account_bridge.models.res_company")
     def test_error_on_one_record_does_not_block_batch(self):
         bad = self._create_invoice_staging(IDT="I6", Nro_Comp="00000128", Tipo="Unknown")
         good = self._create_invoice_staging(IDT="I7", Nro_Comp="00000129")
@@ -364,6 +364,7 @@ class TestPhantomAccountBridge(AccountTestInvoicingCommon):
             staging.invalidate_recordset()
         self.assertTrue(all(s.state == "processed" for s in stagings))
 
+    @mute_logger("odoo.addons.phantom_account_bridge.models.res_company")
     def test_batch_create_skips_permanently_broken_record_instead_of_looping(self):
         """A record that fails again on retry stays in "error" -- still
         "retryable" per _RETRYABLE_STATES -- so without an id cursor the
@@ -415,6 +416,7 @@ class TestPhantomAccountBridge(AccountTestInvoicingCommon):
         self.assertEqual(move.l10n_ar_afip_service_start, date(2026, 9, 1))
         self.assertEqual(move.l10n_ar_afip_service_end, date(2026, 9, 30))
 
+    @mute_logger("odoo.addons.phantom_account_bridge.models.res_company")
     def test_error_record_is_retried_on_next_run(self):
         bad = self._create_invoice_staging(IDT="I17", Nro_Comp="00000139", Tipo="Unknown")
         self.company._phantom_create_one()
@@ -454,6 +456,7 @@ class TestPhantomAccountBridge(AccountTestInvoicingCommon):
         self.assertIsInstance(kwargs["body"], Markup)
         self.assertIn("<br/>", kwargs["body"])
 
+    @mute_logger("odoo.addons.phantom_account_bridge.models.res_company")
     def test_notification_summary_reports_errors(self):
         responsible = self.env["res.users"].with_context(no_reset_password=True).create({
             "name": "Phantom Responsible 2",
@@ -547,8 +550,8 @@ class TestPhantomAccountBridge(AccountTestInvoicingCommon):
 
         self.assertEqual(staging.state, "processed")
         partner = staging.account_move_id.partner_id
-        self.assertEqual(partner.l10n_latam_identification_type_id, self.env.ref("l10n_ar.it_dni"))
-        self.assertEqual(partner.vat, "11111000")
+        self.assertEqual(partner.l10n_ar_afip_code, "96")
+        self.assertEqual(partner.l10n_ar_afip_id_value, "11111000")
 
     def test_long_valid_document_reclassified_as_cuil_by_prefix(self):
         """"27256014020" is a real, valid CUIT/CUIL (11 digits, correct
@@ -564,8 +567,8 @@ class TestPhantomAccountBridge(AccountTestInvoicingCommon):
 
         self.assertEqual(staging.state, "processed")
         partner = staging.account_move_id.partner_id
-        self.assertEqual(partner.l10n_latam_identification_type_id, self.env.ref("l10n_ar.it_CUIL"))
-        self.assertEqual(partner.vat, "27256014020")
+        self.assertEqual(partner.l10n_ar_afip_code, "86")
+        self.assertEqual(partner.l10n_ar_afip_id_value, "27256014020")
 
     def test_long_valid_document_reclassified_as_cuit_by_prefix(self):
         """Same as above but prefix "30" is a companies' prefix -> CUIT."""
@@ -576,7 +579,7 @@ class TestPhantomAccountBridge(AccountTestInvoicingCommon):
         staging.invalidate_recordset()
 
         partner = staging.account_move_id.partner_id
-        self.assertEqual(partner.l10n_latam_identification_type_id, self.env.ref("l10n_ar.it_cuit"))
+        self.assertEqual(partner.l10n_ar_afip_code, "80")
         self.assertEqual(partner.vat, "30659414615")
 
     def test_mid_length_document_falls_back_to_foreign_id(self):
@@ -593,16 +596,13 @@ class TestPhantomAccountBridge(AccountTestInvoicingCommon):
 
         self.assertEqual(staging.state, "processed")
         partner = staging.account_move_id.partner_id
-        self.assertEqual(
-            partner.l10n_latam_identification_type_id, self.env.ref("l10n_latam_base.it_fid")
-        )
-        self.assertEqual(partner.vat, "962889963")
+        self.assertEqual(partner.l10n_ar_afip_code, "91")
+        self.assertEqual(partner.l10n_ar_afip_id_value, "962889963")
 
     def test_invalid_eleven_digit_document_falls_back_to_blank_dni(self):
         """11 digits but with a prefix ("99") that isn't a real CUIT/CUIL
         prefix -- there's no way to "fix" an invalid check digit without
-        fabricating data, so it's saved as DNI with a blank vat (Odoo's
-        own identification validation only runs on a non-empty vat).
+        fabricating data, so the customer is saved without a document.
         """
         staging = self._create_invoice_staging(
             IDT="I304", Nro_Comp="00000304", Tipo_Comp="B", Documento="99999999999",
@@ -612,7 +612,7 @@ class TestPhantomAccountBridge(AccountTestInvoicingCommon):
 
         self.assertEqual(staging.state, "processed")
         partner = staging.account_move_id.partner_id
-        self.assertEqual(partner.l10n_latam_identification_type_id, self.env.ref("l10n_ar.it_dni"))
+        self.assertFalse(partner.additional_identifiers)
         self.assertFalse(partner.vat)
 
     def test_non_numeric_document_uses_placeholder_dni(self):
@@ -624,8 +624,8 @@ class TestPhantomAccountBridge(AccountTestInvoicingCommon):
 
         self.assertEqual(staging.state, "processed")
         partner = staging.account_move_id.partner_id
-        self.assertEqual(partner.l10n_latam_identification_type_id, self.env.ref("l10n_ar.it_dni"))
-        self.assertEqual(partner.vat, "22222222")
+        self.assertEqual(partner.l10n_ar_afip_code, "96")
+        self.assertEqual(partner.l10n_ar_afip_id_value, "22222222")
 
     def test_missing_sale_tax_falls_back_to_21_percent(self):
         staging = self._create_invoice_staging(
@@ -754,3 +754,55 @@ class TestPhantomAccountBridge(AccountTestInvoicingCommon):
         self.assertEqual(
             self.company.phantom_last_creation_run_date, fields.Date.context_today(self.company)
         )
+
+    def _partner(self, idt, **overrides):
+        """Customer of a new staging invoice, matched only by its document."""
+        staging = self._create_invoice_staging(
+            IDT=idt, Nro_Comp=idt, IDA=idt, RS="Customer " + idt, **overrides)
+        return staging._phantom_get_or_create_partner(self.company)
+
+    def test_customer_matched_by_dni(self):
+        partner = self._partner("901", Tipo_Comp="B", Documento="12345678")
+        self.assertEqual(partner.additional_identifiers, {"AR_DNI": "12345678"})
+        self.assertFalse(partner.vat)
+        self.assertEqual(self._partner("902", Tipo_Comp="B", Documento="12.345.678"), partner)
+        self.assertNotEqual(self._partner("903", Tipo_Comp="B", Documento="12345679"), partner)
+
+    def test_customer_edited_in_odoo_is_matched(self):
+        partner = self.env["res.partner"].create({
+            "name": "Loaded by hand", "country_id": self.env.ref("base.ar").id})
+        partner._set_additional_identifier("AR_DNI", "20123456")
+        self.assertEqual(self._partner("904", Tipo_Comp="B", Documento="20123456"), partner)
+
+    def test_person_matched_by_cuit_or_cuil(self):
+        partner = self._partner("905", Tipo_Comp="B", Documento="27256014020")
+        self.assertEqual(partner.additional_identifiers, {"AR_CUIL": "27256014020"})
+        self.assertEqual(self._partner("906", Documento="27-25601402-0"), partner)
+
+    def test_other_document_types(self):
+        passport = self._partner("907", Tipo_Comp="C", Doc_Tipo="94", Documento="AAB12345")
+        self.assertEqual(passport.l10n_ar_afip_code, "94")
+        self.assertEqual(passport.l10n_ar_afip_id_value, "AAB12345")
+        unidentified = self._partner("908", Tipo_Comp="C", Doc_Tipo="99", Documento="")
+        self.assertFalse(unidentified.additional_identifiers)
+        foreign = self._partner("909", Tipo_Comp="B", Documento="962889963")
+        self.assertEqual(foreign.l10n_ar_afip_code, "91")
+        self.assertFalse(foreign.is_company)
+        self.assertEqual(self._partner("910", Tipo_Comp="B", Documento="962889963"), foreign)
+
+    def test_failed_automatic_creation_notifies_managers(self):
+        manager = new_test_user(self.env, "phantom_admin", groups="phantom_connector.group_phantom_manager")
+        self.company.write({
+            "phantom_processing_mode": "automatic",
+            "phantom_timezone": "America/Argentina/Buenos_Aires",
+            "phantom_create_hour": 0.0,
+            "phantom_last_creation_run_date": False,
+        })
+        with (
+            patch.object(type(self.company), "_phantom_create_one", side_effect=ValueError("no journal")),
+            patch.object(type(self.env["mail.thread"]), "message_notify") as notify,
+            mute_logger("odoo.addons.phantom_account_bridge.models.res_company"),
+        ):
+            self.env["res.company"]._cron_phantom_create()
+        notify.assert_called_once()
+        self.assertIn(manager.partner_id.id, notify.call_args.kwargs["partner_ids"])

@@ -8,3 +8,5 @@ reports that link.
 Every invoice created this way carries a configurable
 ``account.move.classification`` tag, making the whole batch easy to filter
 and report on.
+
+This version of the module is for Odoo 20.0.

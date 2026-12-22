@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 19.0\n"
+"Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-09-17 23:15+0000\n"
 "PO-Revision-Date: 2026-09-17 23:15+0000\n"
@@ -48,11 +48,6 @@ msgstr ""
 #: model:ir.model.fields,field_description:phantom_account_bridge.field_res_company__phantom_classification_id
 msgid "Classification"
 msgstr "Clasificación"
-
-#. module: phantom_account_bridge
-#: model:ir.model,name:phantom_account_bridge.model_res_company
-msgid "Companies"
-msgstr "Compañías"
 
 #. module: phantom_account_bridge
 #: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_settings_wizard__phantom_create_hour
@@ -163,11 +158,6 @@ msgid "Payment"
 msgstr "Recibo"
 
 #. module: phantom_account_bridge
-#: model:ir.model,name:phantom_account_bridge.model_account_payment
-msgid "Payments"
-msgstr "Pagos"
-
-#. module: phantom_account_bridge
 #: model:ir.model.fields,field_description:phantom_account_bridge.field_phantom_invoice__pending_reconciliation
 msgid "Pending Reconciliation"
 msgstr "Conciliación pendiente"
@@ -202,12 +192,6 @@ msgstr "Ajustes de Phantom"
 #: model:ir.model,name:phantom_account_bridge.model_phantom_staging_mixin
 msgid "Phantom Staging Upsert Mixin"
 msgstr "Mixin de upsert de staging de Phantom"
-
-#. module: phantom_account_bridge
-#. odoo-python
-#: code:addons/phantom_account_bridge/models/phantom_staging_mixin.py:0
-msgid "Phantom customer ID: %(phantom_customer_id)s"
-msgstr "ID de cliente Phantom: %(phantom_customer_id)s"
 
 #. module: phantom_account_bridge
 #. odoo-python

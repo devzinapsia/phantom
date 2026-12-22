@@ -9,10 +9,10 @@ Customer matching
 
 Customers are matched by identification, never by Phantom's own "IDA":
 ``res.partner`` is never extended with a Phantom-specific field. Phantom's
-"Doc_Tipo" (an AFIP identification-type code) is mapped to
-``l10n_latam.identification.type`` via its ``l10n_ar_afip_code``, and
-"Documento" is matched against ``res.partner.vat``. If a partner with that
-identification type and number already exists, it is reused as-is --
+"Doc_Tipo" is an AFIP identification-type code. "Documento" is matched
+against the contact's Tax ID when it is a CUIT, and against its additional
+identifiers when it is a DNI, CUIL or another document. If a partner with
+that document already exists, it is reused as-is --
 existing data is never overwritten, so manual edits in Odoo are safe. If
 none exists, a new one is created from "RS" (name), "Dirección" (street)
 and "Ciudad" (city).
