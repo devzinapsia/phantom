@@ -471,6 +471,37 @@ class TestPhantomAccountBridge(AccountTestInvoicingCommon):
         self.assertIn("errors", kwargs["subject"])
         self.assertIn("errors: 1", kwargs["body"])
 
+    def test_automatic_cron_emails_creation_summary(self):
+        """End-to-end, no mocking: the automatic cron (running as root,
+        like the real ir.cron) must leave a queued summary email for the
+        responsible users once it finishes, with real <br/> line breaks.
+        """
+        responsible = self.env["res.users"].with_context(no_reset_password=True).create({
+            "name": "Phantom Cron Responsible",
+            "login": "phantom_cron_responsible_test",
+            "email": "phantom_cron_responsible_test@example.com",
+        })
+        self.assertEqual(responsible.notification_type, "email")
+        self.company.sudo().write({
+            "phantom_notify_user_ids": [Command.link(responsible.id)],
+            "phantom_processing_mode": "automatic",
+            "phantom_timezone": "America/Argentina/Buenos_Aires",
+            "phantom_create_hour": 0.0,
+            "phantom_last_creation_run_date": False,
+        })
+        self._create_invoice_staging(IDT="I320", Nro_Comp="00000320")
+
+        self.env["res.company"].sudo()._cron_phantom_create()
+
+        mails = self.env["mail.mail"].sudo().search([
+            ("recipient_ids", "in", responsible.partner_id.ids),
+            ("subject", "ilike", "Phantom processing finished"),
+        ])
+        self.assertEqual(len(mails), 1)
+        self.assertIn("Invoices processed: 1", mails.body_html)
+        self.assertIn("<br", mails.body_html)
+        self.assertNotIn("&lt;br", mails.body_html)
+
     def test_no_notification_without_responsible_users(self):
         self._create_invoice_staging(IDT="I20", Nro_Comp="00000142")
         with self._mock_message_notify() as mock_notify:
