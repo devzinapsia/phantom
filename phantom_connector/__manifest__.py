@@ -1,6 +1,6 @@
 {
     "name": "Phantom Connector",
-    "version": "20.0.1.2.1",
+    "version": "20.0.1.2.2",
     "summary": "Import invoices and receipts from the Phantom billing/collections API into staging models",
     "author": "Zinapsia",
     "website": "https://www.zinapsia.com",

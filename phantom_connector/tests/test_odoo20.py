@@ -83,7 +83,8 @@ class TestDashboardScreen(HttpCase):
 
     def test_dashboard(self):
         user = new_test_user(self.env, "phantom_reader", groups="phantom_connector.group_phantom_user")
-        user.res_users_settings_id.color_scheme = "light"
+        if "color_scheme" in user._fields:  # Enterprise only
+            user.res_users_settings_id.color_scheme = "light"
         self.env["phantom.invoice"].create({
             "phantom_idt": "WEB-1",
             "comp_number": "77",

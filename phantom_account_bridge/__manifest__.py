@@ -1,6 +1,6 @@
 {
     "name": "Phantom Account Bridge",
-    "version": "20.0.1.3.3",
+    "version": "20.0.1.3.4",
     "summary": "Create real invoices, receipts and reconciliations from Phantom staging data",
     "author": "Zinapsia",
     "website": "https://www.zinapsia.com",

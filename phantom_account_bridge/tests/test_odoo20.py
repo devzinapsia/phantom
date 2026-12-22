@@ -21,7 +21,8 @@ class TestProcessButton(HttpCase):
 
     def test_process_now(self):
         user = new_test_user(self.env, "phantom_reader", groups="phantom_connector.group_phantom_user")
-        user.res_users_settings_id.color_scheme = "light"
+        if "color_scheme" in user._fields:  # Enterprise only
+            user.res_users_settings_id.color_scheme = "light"
         self.env.company.phantom_enabled = True
         scenario = """
         const button = await until(() => byText("button", "Process now"), "process button");
