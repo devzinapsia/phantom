@@ -1,4 +1,5 @@
 import logging
+import re
 
 import requests
 
@@ -59,9 +60,12 @@ class PhantomAPIClient:
             )
             response.raise_for_status()
         except requests.RequestException as exc:
+            # The error text carries the full URL, whose query string holds the
+            # password or the token: drop it, here and in the logged traceback.
+            error = re.sub(r"\?\S*", "", str(exc))
             raise PhantomAPIError(
-                _("Could not reach Phantom at %(url)s: %(error)s", url=self.url, error=str(exc))
-            ) from exc
+                _("Could not reach Phantom at %(url)s: %(error)s", url=self.url, error=error)
+            ) from None
         try:
             return response.json()
         except ValueError as exc:
