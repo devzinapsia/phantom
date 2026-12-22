@@ -384,7 +384,7 @@ class ResCompany(models.Model):
 
     def _phantom_notify_creation_failure(self, exc):
         self.ensure_one()
-        partner_ids = self.env.ref("phantom_connector.group_phantom_manager").users.partner_id.ids
+        partner_ids = self.env.ref("phantom_connector.group_phantom_manager").all_user_ids.partner_id.ids
         if not partner_ids:
             return
         self.env["mail.thread"].message_notify(
