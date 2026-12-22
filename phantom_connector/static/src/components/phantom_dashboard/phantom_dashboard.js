@@ -1,3 +1,4 @@
+import { NotificationPlugin } from "@web/core/notifications/notification_plugin";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { user } from "@web/core/user";
@@ -6,17 +7,19 @@ import { formatMonetary, formatDateTime } from "@web/views/fields/formatters";
 import { deserializeDateTime } from "@web/core/l10n/dates";
 import { _t } from "@web/core/l10n/translation";
 import { DashboardsKpiCard } from "@dashboards_base/components/kpi_card/kpi_card";
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, onWillStart, proxy, usePlugin, useProps } from "@odoo/owl";
+import { ActionPlugin, standardActionServiceProps } from "@web/webclient/actions/action_plugin";
 
 export class PhantomDashboard extends Component {
     static template = "phantom_connector.PhantomDashboard";
     static components = { Layout, DashboardsKpiCard };
-    static props = ["*"];
+
+    props = useProps(standardActionServiceProps);
 
     setup() {
         this.orm = useService("orm");
-        this.action = useService("action");
-        this.notification = useService("notification");
+        this.action = usePlugin(ActionPlugin);
+        this.notification = usePlugin(NotificationPlugin);
         this.labels = {
             invoicesThisMonth: _t("Invoices this month"),
             invoicesLastMonth: _t("Invoices last month"),
@@ -31,7 +34,7 @@ export class PhantomDashboard extends Component {
             importNow: _t("Import now"),
         };
         this.never = _t("Never");
-        this.state = useState({ data: null, importing: false });
+        this.state = proxy({ data: null, importing: false });
 
         onWillStart(async () => {
             await this.fetchData();

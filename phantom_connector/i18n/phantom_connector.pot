@@ -1,0 +1,1074 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* phantom_connector
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 20.0+e\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-22 17:54+0000\n"
+"PO-Revision-Date: 2026-12-22 17:54+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: phantom_connector
+#: model:ir.module.module,description:base.module_phantom_connector
+msgid ""
+"=================\n"
+"Phantom Connector\n"
+"=================\n"
+"\n"
+"Connects to Phantom's API CRM II, per company, and keeps a local staging\n"
+"copy of every invoice, credit note, debit note and payment receipt it\n"
+"reports -- without turning any of it into a real Odoo accounting document.\n"
+"\n"
+"Each company can be configured with its own Phantom URL and credentials.\n"
+"Imports can be triggered manually at any time, or scheduled to run once a\n"
+"day, automatically, at a configured local time. Every run re-queries a\n"
+"rolling window of recent days (not just \"today\"), so vouchers Phantom loads\n"
+"or edits late are still picked up on a later run.\n"
+"\n"
+"Re-importing a voucher Phantom already reported updates the staging record\n"
+"in place; it never overwrites the status of one that has already been\n"
+"turned into a real invoice/receipt by another module (e.g.\n"
+"``phantom_account_bridge``, if installed) -- that transformation step, and\n"
+"everything downstream of it, is out of scope for this module by design.\n"
+"\n"
+"This version of the module is for Odoo 20.0.\n"
+"\n"
+"**Table of contents**\n"
+"\n"
+".. contents::\n"
+"   :local:\n"
+"\n"
+"Configuration\n"
+"=============\n"
+"\n"
+"Access rights\n"
+"-------------\n"
+"\n"
+"This module adds its own **Phantom** entry to **Settings ‣ Users &\n"
+"Companies ‣ Users**, on the *Access Rights* tab:\n"
+"\n"
+"* **User**: can view Phantom invoices/receipts and the dashboard, and\n"
+"  trigger a manual import.\n"
+"* **Administrator**: everything **User** can do, plus access to\n"
+"  **Phantom ‣ Configuration**, where the API URL/credentials and\n"
+"  schedule are set. This does **not** require the user to also be an\n"
+"  Odoo Technical/System Administrator -- Phantom's own configuration\n"
+"  screen is deliberately independent of the generic Settings page,\n"
+"  which only System Administrators can open at all.\n"
+"\n"
+"Settings\n"
+"--------\n"
+"\n"
+"Go to **Phantom ‣ Configuration** (visible to **Administrator** users\n"
+"only):\n"
+"\n"
+"* **Enable Phantom integration**: master switch for this company. All\n"
+"  other fields below only show once this is checked.\n"
+"* **Phantom API URL**: the Phantom endpoint, e.g.\n"
+"  ``http://IPPHANTOM/Includes/CRM/API_CRM.php``.\n"
+"* **Phantom API user** / **Phantom API password**: credentials of a\n"
+"  superuser-profile API account created in Phantom itself (**Phantom ‣\n"
+"  Configuraciones ‣ Usuarios**).\n"
+"* **Processing mode**: **Manual** (the only way to import is the \"Import\n"
+"  now\" button/action below) or **Automatic** (also runs once a day on\n"
+"  its own, in addition to \"Import now\" still being available to force an\n"
+"  out-of-schedule run).\n"
+"* **Import timezone**: only shown in Automatic mode. Timezone used to\n"
+"  evaluate **Import time** below. Suggested automatically from the\n"
+"  company's country when every zone in that country currently shares the\n"
+"  same UTC offset (e.g. Argentina); left empty otherwise -- it is never\n"
+"  assumed from the server, so set it explicitly if it is not suggested.\n"
+"* **Import time**: only shown in Automatic mode. Local time of day, in\n"
+"  the timezone above, at which the automatic import runs, once per day.\n"
+"  The cron that checks this runs every 15 minutes, so the actual run can\n"
+"  be up to that long after the configured time.\n"
+"* **Sweep window (days)**: how many days back are re-queried on every\n"
+"  run (using Phantom's transaction date, not the voucher date, so\n"
+"  vouchers loaded into Phantom late are not missed). Default: 7.\n"
+"\n"
+"Field mapping (Phantom API field → staging field) is documented in\n"
+"``models/phantom_invoice.py`` and ``models/phantom_receipt.py``, next to\n"
+"each field.\n"
+"\n"
+"Usage\n"
+"=====\n"
+"\n"
+"Importing\n"
+"---------\n"
+"\n"
+"* **Manual mode**: use **Phantom ‣ Import now** whenever you want to\n"
+"  pull the latest invoices/receipts for the current company.\n"
+"* **Automatic mode**: once a day, at the configured local time, the\n"
+"  system authenticates against Phantom and queries both\n"
+"  ``Consultar_Transacciones_Facturacion`` and\n"
+"  ``Consultar_Transacciones_Pagos`` for the configured sweep window,\n"
+"  filtered by transaction date (not voucher date) so late-loaded\n"
+"  vouchers are not missed. \"Import now\" still works in this mode, to\n"
+"  force a run outside the schedule.\n"
+"\n"
+"Every voucher Phantom reports is matched by its ``IDT`` (Phantom\n"
+"transaction ID) within the current company:\n"
+"\n"
+"* If it doesn't exist yet, a new ``phantom.invoice``/``phantom.receipt``\n"
+"  is created with status **Pending**.\n"
+"* If it already exists, its fields are refreshed with the latest data\n"
+"  from Phantom -- except its status, which an import never changes. In\n"
+"  particular, a voucher already **Processed** (turned into a real\n"
+"  ``account.move``/``account.payment`` by another module, e.g.\n"
+"  ``phantom_account_bridge``) is never reopened by a later import.\n"
+"\n"
+"A failure on one voucher, or on one company (in automatic mode, across\n"
+"several companies), never stops the rest of the batch: it is logged and\n"
+"skipped. An automatic-mode failure also notifies **Phantom\n"
+"Administrator** users so it doesn't go unnoticed.\n"
+"\n"
+"Reviewing\n"
+"---------\n"
+"\n"
+"**Phantom ‣ Invoices** and **Phantom ‣ Receipts** list every staged\n"
+"voucher for the current company, with filters for status (Pending/\n"
+"Processed/Error), company, and voucher date range, and \"Group By\" options\n"
+"for status and company. Both are read-only: they reflect what Phantom\n"
+"reported, not something to edit by hand.\n"
+"\n"
+"**Phantom ‣ Dashboard** shows, for the current company, as a set of KPI\n"
+"cards (same style as the **Dashboards** app): invoices imported this\n"
+"month and last month (count and amount), invoices and receipts\n"
+"currently pending (clicking either opens the filtered list), and the\n"
+"date/time of the last successful Phantom read. It also shows the last\n"
+"time documents were created from Phantom in Odoo -- that indicator is\n"
+"defined here so the dashboard works even without\n"
+"``phantom_account_bridge`` installed (it shows \"Never\" in that case),\n"
+"but is only ever set by that module.\n"
+"\n"
+"Bug Tracker\n"
+"===========\n"
+"\n"
+"Bugs are tracked on\n"
+"`GitHub Issues <https://github.com/devzinapsia/phantom/issues>`_.\n"
+"In case of trouble, please check there if your issue has already been\n"
+"reported.\n"
+"\n"
+"Credits\n"
+"=======\n"
+"\n"
+"Authors\n"
+"-------\n"
+"\n"
+"* Zinapsia\n"
+"\n"
+"Maintainers\n"
+"-----------\n"
+"\n"
+"This module is maintained by Zinapsia.\n"
+"\n"
+"This module is part of the\n"
+"`phantom <https://github.com/devzinapsia/phantom>`_\n"
+"project.\n"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.constraint,message:phantom_connector.constraint_phantom_invoice_phantom_idt_company_uniq
+msgid ""
+"A Phantom invoice with this transaction ID already exists for this company."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.constraint,message:phantom_connector.constraint_phantom_receipt_phantom_idt_company_uniq
+msgid ""
+"A Phantom receipt with this transaction ID already exists for this company."
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_form_view
+msgid "AFIP"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,help:phantom_connector.field_phantom_invoice__cae
+msgid ""
+"AFIP electronic authorization code ('CAE'), as already issued to Phantom by "
+"AFIP -- Odoo never requests it, only records it."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.module.category,description:phantom_connector.module_category_phantom
+msgid "Access rights for the Phantom billing/collections integration."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__address
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__address
+msgid "Address"
+msgstr ""
+
+#. module: phantom_connector
+#: model:res.groups,name:phantom_connector.group_phantom_manager
+msgid "Administrator"
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_receipt_form_view
+msgid "Amount"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice_line__article_code
+msgid "Article code"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__associated_receipt_number
+msgid "Associated receipt number"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields.selection,name:phantom_connector.selection__phantom_settings_wizard__phantom_processing_mode__automatic
+#: model:ir.model.fields.selection,name:phantom_connector.selection__res_company__phantom_processing_mode__automatic
+msgid "Automatic"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__cae
+msgid "CAE"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__cae_due_date
+msgid "CAE due date"
+msgstr ""
+
+#. module: phantom_connector
+#: model:res.groups,comment:phantom_connector.group_phantom_user
+msgid ""
+"Can view Phantom invoices/receipts and the dashboard, and trigger a manual "
+"import."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__city
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__city
+msgid "City"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model,name:phantom_connector.model_res_company
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__company_id
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__company_id
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_settings_wizard__company_id
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_search_view
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_receipt_search_view
+msgid "Company"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.ui.menu,name:phantom_connector.menu_phantom_settings
+msgid "Configuration"
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_settings_wizard_form_view
+msgid "Connection"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-python
+#: code:addons/phantom_connector/models/phantom_api_client.py:0
+msgid "Could not reach Phantom at %(url)s: %(error)s"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__create_uid
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice_line__create_uid
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__create_uid
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_settings_wizard__create_uid
+msgid "Created by"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__create_date
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice_line__create_date
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__create_date
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_settings_wizard__create_date
+msgid "Created on"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__currency_code
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__currency_code
+msgid "Currency code"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__partner_id
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__partner_id
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_form_view
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_search_view
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_receipt_form_view
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_receipt_search_view
+msgid "Customer"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__customer_document
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__customer_document
+msgid "Customer document number"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__customer_doc_type
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__customer_doc_type
+msgid "Customer document type"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__partner_name
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__partner_name
+msgid "Customer name"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.actions.client,name:phantom_connector.phantom_dashboard_client_action
+#: model:ir.ui.menu,name:phantom_connector.menu_phantom_dashboard
+msgid "Dashboard"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice_line__description
+msgid "Description"
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_form_view
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_receipt_form_view
+msgid "Detail"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__detail_raw
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__detail_raw
+msgid "Detail (raw)"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_dashboard__display_name
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__display_name
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice_line__display_name
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__display_name
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_settings_wizard__display_name
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_staging_mixin__display_name
+#: model:ir.model.fields,field_description:phantom_connector.field_res_company__display_name
+msgid "Display Name"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__doc_type
+msgid "Document type"
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_form_view
+msgid "Due date"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_settings_wizard__phantom_enabled
+#: model:ir.model.fields,field_description:phantom_connector.field_res_company__phantom_enabled
+msgid "Enable Phantom integration"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields.selection,name:phantom_connector.selection__phantom_invoice__state__error
+#: model:ir.model.fields.selection,name:phantom_connector.selection__phantom_receipt__state__error
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_form_view
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_search_view
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_receipt_form_view
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_receipt_search_view
+msgid "Error"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__error_message
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__error_message
+msgid "Error message"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__exchange_rate
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__exchange_rate
+msgid "Exchange rate"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__due_date_1
+msgid "First due date"
+msgstr ""
+
+#. module: phantom_connector
+#: model:res.groups,comment:phantom_connector.group_phantom_manager
+msgid ""
+"Full access, including the Phantom configuration screen (URL, credentials, "
+"journals)."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,help:phantom_connector.field_res_company__phantom_sweep_window_days
+msgid ""
+"How many days back are re-queried on every import run, to catch vouchers "
+"Phantom loaded late or modified after their own date."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_dashboard__id
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__id
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice_line__id
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__id
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_settings_wizard__id
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_staging_mixin__id
+#: model:ir.model.fields,field_description:phantom_connector.field_res_company__id
+msgid "ID"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.module.module,summary:base.module_phantom_connector
+msgid ""
+"Import invoices and receipts from the Phantom billing/collections API into "
+"staging models"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-javascript
+#: code:addons/phantom_connector/static/src/components/phantom_dashboard/phantom_dashboard.js:0
+msgid "Import now"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_settings_wizard__phantom_read_hour
+#: model:ir.model.fields,field_description:phantom_connector.field_res_company__phantom_read_hour
+msgid "Import time"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_settings_wizard__phantom_timezone
+#: model:ir.model.fields,field_description:phantom_connector.field_res_company__phantom_timezone
+msgid "Import timezone"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice_line__invoice_id
+msgid "Invoice"
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_form_view
+msgid "Invoice Lines"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.actions.act_window,name:phantom_connector.phantom_invoice_action
+#: model:ir.ui.menu,name:phantom_connector.menu_phantom_invoice
+msgid "Invoices"
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.actions.act_window,help:phantom_connector.phantom_invoice_action
+msgid "Invoices imported from Phantom show up here."
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-javascript
+#. odoo-python
+#: code:addons/phantom_connector/models/phantom_dashboard.py:0
+#: code:addons/phantom_connector/static/src/components/phantom_dashboard/phantom_dashboard.js:0
+msgid "Invoices last month"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-javascript
+#. odoo-python
+#: code:addons/phantom_connector/models/phantom_dashboard.py:0
+#: code:addons/phantom_connector/static/src/components/phantom_dashboard/phantom_dashboard.js:0
+msgid "Invoices this month"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-javascript
+#. odoo-python
+#: code:addons/phantom_connector/models/phantom_dashboard.py:0
+#: code:addons/phantom_connector/static/src/components/phantom_dashboard/phantom_dashboard.js:0
+msgid "Invoices with errors"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__write_uid
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice_line__write_uid
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__write_uid
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_settings_wizard__write_uid
+msgid "Last Updated by"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__write_date
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice_line__write_date
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__write_date
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_settings_wizard__write_date
+msgid "Last Updated on"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_res_company__phantom_last_read_date
+msgid "Last automatic import (local date)"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-javascript
+#: code:addons/phantom_connector/static/src/components/phantom_dashboard/phantom_dashboard.js:0
+#: model:ir.model.fields,field_description:phantom_connector.field_res_company__phantom_last_creation_date
+msgid "Last document creation from Phantom"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-javascript
+#: code:addons/phantom_connector/static/src/components/phantom_dashboard/phantom_dashboard.js:0
+#: model:ir.model.fields,field_description:phantom_connector.field_res_company__phantom_last_read_datetime
+msgid "Last successful Phantom read"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__line_ids
+msgid "Lines"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,help:phantom_connector.field_res_company__phantom_last_read_date
+msgid ""
+"Local date (in the timezone above) the automatic cron last ran for this "
+"company. Used only to avoid running twice on the same local day; manual "
+"'Import now' runs do not change it."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,help:phantom_connector.field_res_company__phantom_read_hour
+msgid ""
+"Local time of day (in the timezone above) at which the automatic import cron"
+" runs for this company, once per day. Only used in automatic processing "
+"mode."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields.selection,name:phantom_connector.selection__phantom_settings_wizard__phantom_processing_mode__manual
+#: model:ir.model.fields.selection,name:phantom_connector.selection__res_company__phantom_processing_mode__manual
+msgid "Manual"
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_form_view
+msgid "Net"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice_line__amount_untaxed
+msgid "Net amount"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-javascript
+#: code:addons/phantom_connector/static/src/components/phantom_dashboard/phantom_dashboard.js:0
+msgid "Never"
+msgstr ""
+
+#. module: phantom_connector
+#: model:res.groups.privilege,placeholder:phantom_connector.res_groups_privilege_phantom
+msgid "No"
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.actions.act_window,help:phantom_connector.phantom_invoice_action
+msgid "No Phantom invoices yet"
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.actions.act_window,help:phantom_connector.phantom_receipt_action
+msgid "No Phantom receipts yet"
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_form_view
+msgid "Other information"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,help:phantom_connector.field_phantom_invoice__currency_code
+#: model:ir.model.fields,help:phantom_connector.field_phantom_receipt__currency_code
+msgid "PES or USD, as reported by Phantom."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,help:phantom_connector.field_phantom_invoice__line_ids
+msgid "Parsed from Phantom's 'Detalle' at import time."
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_receipt_form_view
+msgid "Payment"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__payment_method
+msgid "Payment method"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields.selection,name:phantom_connector.selection__phantom_invoice__state__pending
+#: model:ir.model.fields.selection,name:phantom_connector.selection__phantom_receipt__state__pending
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_search_view
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_receipt_search_view
+msgid "Pending"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-python
+#: code:addons/phantom_connector/models/phantom_dashboard.py:0
+msgid "Pending Invoices"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-python
+#: code:addons/phantom_connector/models/phantom_dashboard.py:0
+msgid "Pending Receipts"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-javascript
+#: code:addons/phantom_connector/static/src/components/phantom_dashboard/phantom_dashboard.js:0
+msgid "Pending invoices"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-javascript
+#: code:addons/phantom_connector/static/src/components/phantom_dashboard/phantom_dashboard.js:0
+msgid "Pending receipts"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.module.category,name:phantom_connector.module_category_phantom
+#: model:ir.ui.menu,name:phantom_connector.menu_phantom_root
+#: model:res.groups.privilege,name:phantom_connector.res_groups_privilege_phantom
+msgid "Phantom"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,help:phantom_connector.field_phantom_invoice__cae_due_date
+msgid "Phantom 'CAE_Vto'."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,help:phantom_connector.field_phantom_invoice__associated_receipt_number
+msgid ""
+"Phantom 'Comp_Pago' (the generic manual calls this field 'Comp_Asociado', "
+"but real API responses use 'Comp_Pago'): set only when the payment was "
+"imputed to this voucher rather than left on account. Kept as raw text -- "
+"seen with a trailing ';' and what looks like a point-of-sale prefix (e.g. "
+"'21-00045210;'), not yet confirmed to always be a single simple value."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,help:phantom_connector.field_phantom_receipt__detail_raw
+msgid ""
+"Phantom 'Detalle', kept as-is. May contain the literal 'Pago Parcial de "
+"Comprobante' notice for an open/partial payment."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,help:phantom_connector.field_phantom_invoice__detail_raw
+msgid ""
+"Phantom 'Detalle', kept as-is: 'ID_ART, DESCRIPTION, NET, %TAX, TOTAL;' "
+"repeated per item, separated by ';'."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,help:phantom_connector.field_phantom_invoice__doc_type
+msgid "Phantom 'Tipo': Factura, NC or ND."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,help:phantom_connector.field_phantom_invoice__comp_letter
+msgid "Phantom 'Tipo_Comp' (A, B, C)."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_settings_wizard__phantom_url
+#: model:ir.model.fields,field_description:phantom_connector.field_res_company__phantom_url
+msgid "Phantom API URL"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-python
+#: code:addons/phantom_connector/models/phantom_api_client.py:0
+msgid "Phantom API URL, user and password must all be configured."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_settings_wizard__phantom_password
+#: model:ir.model.fields,field_description:phantom_connector.field_res_company__phantom_password
+msgid "Phantom API password"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_settings_wizard__phantom_user
+#: model:ir.model.fields,field_description:phantom_connector.field_res_company__phantom_user
+msgid "Phantom API user"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.module.module,shortdesc:base.module_phantom_connector
+msgid "Phantom Connector"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model,name:phantom_connector.model_phantom_dashboard
+msgid "Phantom Dashboard"
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_form_view
+msgid "Phantom Invoice"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model,name:phantom_connector.model_phantom_invoice
+msgid "Phantom Invoice (staging)"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model,name:phantom_connector.model_phantom_invoice_line
+msgid "Phantom Invoice Line"
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_list_view
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_search_view
+msgid "Phantom Invoices"
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_receipt_form_view
+msgid "Phantom Receipt"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model,name:phantom_connector.model_phantom_receipt
+msgid "Phantom Receipt (staging)"
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_receipt_list_view
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_receipt_search_view
+msgid "Phantom Receipts"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.actions.act_window,name:phantom_connector.phantom_settings_wizard_action
+#: model:ir.model,name:phantom_connector.model_phantom_settings_wizard
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_settings_wizard_form_view
+msgid "Phantom Settings"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model,name:phantom_connector.model_phantom_staging_mixin
+msgid "Phantom Staging Upsert Mixin"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-python
+#: code:addons/phantom_connector/models/phantom_api_client.py:0
+msgid ""
+"Phantom authentication failed for user %(api_user)s: no token returned. "
+"Check the API user/password."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__branch_id_phantom
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__branch_id_phantom
+msgid "Phantom branch ID"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__phantom_customer_id
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__phantom_customer_id
+msgid "Phantom customer ID"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-python
+#: code:addons/phantom_connector/models/res_company.py:0
+msgid "Phantom import failed for %(company)s"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-javascript
+#: code:addons/phantom_connector/static/src/components/phantom_dashboard/phantom_dashboard.js:0
+msgid "Phantom import finished"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-python
+#: code:addons/phantom_connector/models/res_company.py:0
+msgid "Phantom integration is not enabled for %(company)s."
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-python
+#: code:addons/phantom_connector/models/phantom_invoice.py:0
+msgid "Phantom invoice"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-python
+#: code:addons/phantom_connector/models/phantom_api_client.py:0
+msgid "Phantom returned a non-JSON response from %(url)s."
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-python
+#: code:addons/phantom_connector/wizards/phantom_settings_wizard.py:0
+msgid "Phantom settings"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__phantom_idt
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__phantom_idt
+msgid "Phantom transaction ID"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.actions.server,name:phantom_connector.ir_cron_phantom_import_ir_actions_server
+msgid "Phantom: automatic import"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__point_of_sale
+msgid "Point of sale"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields.selection,name:phantom_connector.selection__phantom_invoice__state__processed
+#: model:ir.model.fields.selection,name:phantom_connector.selection__phantom_receipt__state__processed
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_search_view
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_receipt_search_view
+msgid "Processed"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_settings_wizard__phantom_processing_mode
+#: model:ir.model.fields,field_description:phantom_connector.field_res_company__phantom_processing_mode
+msgid "Processing mode"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.actions.act_window,name:phantom_connector.phantom_receipt_action
+#: model:ir.ui.menu,name:phantom_connector.menu_phantom_receipt
+msgid "Receipts"
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.actions.act_window,help:phantom_connector.phantom_receipt_action
+msgid "Receipts imported from Phantom show up here."
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-javascript
+#. odoo-python
+#: code:addons/phantom_connector/models/phantom_dashboard.py:0
+#: code:addons/phantom_connector/static/src/components/phantom_dashboard/phantom_dashboard.js:0
+msgid "Receipts last month"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-javascript
+#. odoo-python
+#: code:addons/phantom_connector/models/phantom_dashboard.py:0
+#: code:addons/phantom_connector/static/src/components/phantom_dashboard/phantom_dashboard.js:0
+msgid "Receipts this month"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-javascript
+#. odoo-python
+#: code:addons/phantom_connector/models/phantom_dashboard.py:0
+#: code:addons/phantom_connector/static/src/components/phantom_dashboard/phantom_dashboard.js:0
+msgid "Receipts with errors"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__reference
+msgid "Reference"
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_settings_wizard_form_view
+msgid "Schedule"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__due_date_2
+msgid "Second due date"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice_line__sequence
+msgid "Sequence"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,help:phantom_connector.field_res_company__phantom_last_read_datetime
+msgid "Set after every successful import, manual or automatic."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,help:phantom_connector.field_phantom_invoice__partner_id
+msgid ""
+"Set by phantom_account_bridge once this invoice is processed into a real "
+"account.move -- empty for a still-pending invoice, since phantom_connector "
+"on its own never creates or links partner records (see "
+"phantom_staging_mixin.py in phantom_account_bridge)."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,help:phantom_connector.field_phantom_receipt__partner_id
+msgid ""
+"Set by phantom_account_bridge once this receipt is processed into a real "
+"account.payment -- empty for a still-pending receipt, since "
+"phantom_connector on its own never creates or links partner records (see "
+"phantom_staging_mixin.py in phantom_account_bridge)."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,help:phantom_connector.field_res_company__phantom_last_creation_date
+msgid ""
+"Set by phantom_account_bridge when it creates invoices/receipts from staging"
+" data. Empty ('Never') if that module is not installed, or nothing has been "
+"created yet."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__state
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__state
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_search_view
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_receipt_search_view
+msgid "Status"
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_form_view
+msgid "Subtotal"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_settings_wizard__phantom_sweep_window_days
+#: model:ir.model.fields,field_description:phantom_connector.field_res_company__phantom_sweep_window_days
+msgid "Sweep window (days)"
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_form_view
+msgid "Tax"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice_line__tax_percent
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_form_view
+msgid "Tax %"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__amount_tax
+msgid "Tax amount"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-python
+#: code:addons/phantom_connector/models/res_company.py:0
+msgid "The automatic Phantom import failed for %(company)s: %(error)s"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,help:phantom_connector.field_res_company__phantom_timezone
+msgid ""
+"Timezone used to evaluate 'Import time' below, for the automatic processing "
+"mode. Never assumed from the server; set it explicitly if it is not "
+"suggested automatically when Phantom is enabled."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice_line__amount_total
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_form_view
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_list_view
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_receipt_list_view
+msgid "Total"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__amount_total
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__amount_total
+msgid "Total amount"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__transaction_date
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__transaction_date
+msgid "Transaction date"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-python
+#: code:addons/phantom_connector/models/phantom_api_client.py:0
+msgid "Unexpected response shape from Phantom for '%(action)s'."
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__amount_untaxed
+msgid "Untaxed amount"
+msgstr ""
+
+#. module: phantom_connector
+#: model:res.groups,name:phantom_connector.group_phantom_user
+msgid "User"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__invoice_date
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__receipt_date
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_search_view
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_receipt_search_view
+msgid "Voucher date"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__comp_letter
+msgid "Voucher letter"
+msgstr ""
+
+#. module: phantom_connector
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__comp_number
+#: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__comp_number
+msgid "Voucher number"
+msgstr ""
+
+#. module: phantom_connector
+#. odoo-python
+#: code:addons/phantom_connector/models/res_company.py:0
+msgid "You are not allowed to trigger a Phantom import."
+msgstr ""
+
+#. module: phantom_connector
+#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_settings_wizard_form_view
+msgid "http://IPPHANTOM/Includes/CRM/API_CRM.php"
+msgstr ""

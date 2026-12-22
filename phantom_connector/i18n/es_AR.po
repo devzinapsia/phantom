@@ -4,7 +4,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 19.0\n"
+"Project-Id-Version: Odoo Server 20.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-09-17 23:15+0000\n"
 "PO-Revision-Date: 2026-09-17 23:15+0000\n"
@@ -55,11 +55,6 @@ msgid "Amount"
 msgstr "Importe"
 
 #. module: phantom_connector
-#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_form_view
-msgid "Amounts"
-msgstr "Importes"
-
-#. module: phantom_connector
 #: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__associated_receipt_number
 msgid "Associated receipt number"
 msgstr "Número de recibo asociado"
@@ -80,21 +75,10 @@ msgstr ""
 "importación manual."
 
 #. module: phantom_connector
-#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_import_wizard_form_view
-#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_settings_wizard_form_view
-msgid "Cancel"
-msgstr "Cancelar"
-
-#. module: phantom_connector
 #: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__city
 #: model:ir.model.fields,field_description:phantom_connector.field_phantom_receipt__city
 msgid "City"
 msgstr "Ciudad"
-
-#. module: phantom_connector
-#: model:ir.model,name:phantom_connector.model_res_company
-msgid "Companies"
-msgstr "Compañías"
 
 #. module: phantom_connector
 #: model:ir.model.fields,field_description:phantom_connector.field_phantom_import_wizard__company_id
@@ -203,11 +187,6 @@ msgid "Document type"
 msgstr "Tipo de comprobante"
 
 #. module: phantom_connector
-#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_form_view
-msgid "Due dates and imputation"
-msgstr "Vencimientos e imputación"
-
-#. module: phantom_connector
 #: model:ir.model.fields,field_description:phantom_connector.field_phantom_settings_wizard__phantom_enabled
 #: model:ir.model.fields,field_description:phantom_connector.field_res_company__phantom_enabled
 msgid "Enable Phantom integration"
@@ -293,12 +272,6 @@ msgstr "Zona horaria de importación"
 #: model:ir.ui.menu,name:phantom_connector.menu_phantom_invoice
 msgid "Invoices"
 msgstr "Facturas"
-
-#. module: phantom_connector
-#. odoo-python
-#: code:addons/phantom_connector/wizards/phantom_import_wizard.py:0
-msgid "Invoices and receipts for %(company)s were imported from Phantom."
-msgstr "Se importaron facturas y recibos de %(company)s desde Phantom."
 
 #. module: phantom_connector
 #: model_terms:ir.actions.act_window,help:phantom_connector.phantom_invoice_action
@@ -709,11 +682,6 @@ msgstr "Referencia"
 
 #. module: phantom_connector
 #: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_settings_wizard_form_view
-msgid "Save"
-msgstr "Guardar"
-
-#. module: phantom_connector
-#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_settings_wizard_form_view
 msgid "Schedule"
 msgstr "Programación"
 
@@ -808,12 +776,6 @@ msgstr "Importe neto"
 #: model:res.groups,name:phantom_connector.group_phantom_user
 msgid "User"
 msgstr "Usuario"
-
-#. module: phantom_connector
-#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_invoice_form_view
-#: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_receipt_form_view
-msgid "Voucher"
-msgstr "Comprobante"
 
 #. module: phantom_connector
 #: model:ir.model.fields,field_description:phantom_connector.field_phantom_invoice__invoice_date
@@ -982,3 +944,8 @@ msgstr "'CAE_Vto' de Phantom."
 #: model_terms:ir.ui.view,arch_db:phantom_connector.phantom_settings_wizard_form_view
 msgid "http://IPPHANTOM/Includes/CRM/API_CRM.php"
 msgstr "http://IPPHANTOM/Includes/CRM/API_CRM.php"
+
+#. module: phantom_connector
+#: model:res.groups.privilege,placeholder:phantom_connector.res_groups_privilege_phantom
+msgid "No"
+msgstr "No"

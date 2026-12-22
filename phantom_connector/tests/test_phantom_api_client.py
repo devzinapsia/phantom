@@ -1,4 +1,7 @@
+import traceback
 from unittest.mock import MagicMock, patch
+
+import requests
 
 from odoo.tests.common import TransactionCase
 
@@ -69,3 +72,24 @@ class TestPhantomAPIClient(TransactionCase):
         self.assertEqual(query_call_params["action"], "Consultar_Transacciones_Facturacion")
         self.assertEqual(query_call_params["FechaFiltrar"], 1)
         self.assertEqual(query_call_json["token"], "abc123")
+
+    @patch("odoo.addons.phantom_connector.models.phantom_api_client.requests.post")
+    def test_errors_never_show_the_password(self, mock_post):
+        query = "?action=autentificar&api_user=api_user&api_pass=s3cret%2Bpass"
+        response = requests.Response()
+        response.status_code, response.reason = 401, "Unauthorized"
+        response.url = "http://phantom.example/api" + query
+        refused = requests.ConnectionError(
+            "HTTPConnectionPool(host='phantom.example', port=80): Max retries exceeded "
+            "with url: /api" + query + " (Caused by NewConnectionError('Connection refused'))")
+        for answer in ({"return_value": response}, {"side_effect": refused}):
+            mock_post.configure_mock(**answer)
+            client = PhantomAPIClient("http://phantom.example/api", "api_user", "s3cret+pass")
+            try:
+                client.authenticate()
+            except PhantomAPIError as exc:
+                text = "".join(traceback.format_exception(exc))
+            else:
+                self.fail("The failed call must raise an error.")
+            self.assertNotIn("s3cret", text)
+            self.assertTrue("401" in text or "Connection refused" in text)

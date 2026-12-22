@@ -13,3 +13,5 @@ in place; it never overwrites the status of one that has already been
 turned into a real invoice/receipt by another module (e.g.
 ``phantom_account_bridge``, if installed) -- that transformation step, and
 everything downstream of it, is out of scope for this module by design.
+
+This version of the module is for Odoo 20.0.

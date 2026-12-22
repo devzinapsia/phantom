@@ -18,6 +18,8 @@ turned into a real invoice/receipt by another module (e.g.
 ``phantom_account_bridge``, if installed) -- that transformation step, and
 everything downstream of it, is out of scope for this module by design.
 
+This version of the module is for Odoo 20.0.
+
 **Table of contents**
 
 .. contents::

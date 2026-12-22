@@ -2,10 +2,10 @@
 <templates xml:space="preserve">
 
     <t t-name="phantom_connector.PhantomDashboard">
-        <Layout display="display">
-            <t t-set-slot="layout-buttons">
-                <button type="button" class="btn btn-primary" t-on-click="onImportNowClick" t-att-disabled="state.importing">
-                    <t t-esc="labels.importNow"/>
+        <Layout display="this.display">
+            <t t-set-slot="control-panel-buttons">
+                <button type="button" class="btn btn-primary" t-on-click="this.onImportNowClick" t-att-disabled="this.state.importing">
+                    <t t-out="this.labels.importNow"/>
                 </button>
             </t>
             <div class="o_phantom_dashboard p-3">
@@ -13,65 +13,34 @@
                 <div class="row g-3 mb-4">
                     <div class="col-12 col-md-3">
                         <DashboardsKpiCard
-                            title="labels.invoicesThisMonth"
-                            value="state.data.invoices_this_month_count"
-                            secondaryValue="formatMonetary(state.data.invoices_this_month_amount)"
-                            onClick="() => this.onDrilldownClick(state.data.invoices_this_month_drilldown)"
+                            title="this.labels.invoicesThisMonth"
+                            value="this.state.data.invoices_this_month_count"
+                            secondaryValue="this.formatMonetary(this.state.data.invoices_this_month_amount)"
+                            onClick="() => this.onDrilldownClick(this.state.data.invoices_this_month_drilldown)"
                         />
                     </div>
                     <div class="col-12 col-md-3">
                         <DashboardsKpiCard
-                            title="labels.invoicesLastMonth"
-                            value="state.data.invoices_last_month_count"
-                            secondaryValue="formatMonetary(state.data.invoices_last_month_amount)"
-                            onClick="() => this.onDrilldownClick(state.data.invoices_last_month_drilldown)"
+                            title="this.labels.invoicesLastMonth"
+                            value="this.state.data.invoices_last_month_count"
+                            secondaryValue="this.formatMonetary(this.state.data.invoices_last_month_amount)"
+                            onClick="() => this.onDrilldownClick(this.state.data.invoices_last_month_drilldown)"
                         />
                     </div>
                     <div class="col-12 col-md-3">
                         <DashboardsKpiCard
-                            title="labels.receiptsThisMonth"
-                            value="state.data.receipts_this_month_count"
-                            secondaryValue="formatMonetary(state.data.receipts_this_month_amount)"
-                            onClick="() => this.onDrilldownClick(state.data.receipts_this_month_drilldown)"
+                            title="this.labels.receiptsThisMonth"
+                            value="this.state.data.receipts_this_month_count"
+                            secondaryValue="this.formatMonetary(this.state.data.receipts_this_month_amount)"
+                            onClick="() => this.onDrilldownClick(this.state.data.receipts_this_month_drilldown)"
                         />
                     </div>
                     <div class="col-12 col-md-3">
                         <DashboardsKpiCard
-                            title="labels.receiptsLastMonth"
-                            value="state.data.receipts_last_month_count"
-                            secondaryValue="formatMonetary(state.data.receipts_last_month_amount)"
-                            onClick="() => this.onDrilldownClick(state.data.receipts_last_month_drilldown)"
-                        />
-                    </div>
-                </div>
-
-                <div class="row g-3 mb-4">
-                    <div class="col-12 col-md-3">
-                        <DashboardsKpiCard
-                            title="labels.pendingInvoices"
-                            value="state.data.invoices_pending_count"
-                            onClick="() => this.onDrilldownClick(state.data.invoices_pending_drilldown)"
-                        />
-                    </div>
-                    <div class="col-12 col-md-3">
-                        <DashboardsKpiCard
-                            title="labels.pendingReceipts"
-                            value="state.data.receipts_pending_count"
-                            onClick="() => this.onDrilldownClick(state.data.receipts_pending_drilldown)"
-                        />
-                    </div>
-                    <div class="col-12 col-md-3">
-                        <DashboardsKpiCard
-                            title="labels.errorInvoices"
-                            value="state.data.invoices_error_count"
-                            onClick="() => this.onDrilldownClick(state.data.invoices_error_drilldown)"
-                        />
-                    </div>
-                    <div class="col-12 col-md-3">
-                        <DashboardsKpiCard
-                            title="labels.errorReceipts"
-                            value="state.data.receipts_error_count"
-                            onClick="() => this.onDrilldownClick(state.data.receipts_error_drilldown)"
+                            title="this.labels.receiptsLastMonth"
+                            value="this.state.data.receipts_last_month_count"
+                            secondaryValue="this.formatMonetary(this.state.data.receipts_last_month_amount)"
+                            onClick="() => this.onDrilldownClick(this.state.data.receipts_last_month_drilldown)"
                         />
                     </div>
                 </div>
@@ -79,14 +48,45 @@
                 <div class="row g-3 mb-4">
                     <div class="col-12 col-md-3">
                         <DashboardsKpiCard
-                            title="labels.lastRead"
-                            value="formatDateTime(state.data.last_read_datetime)"
+                            title="this.labels.pendingInvoices"
+                            value="this.state.data.invoices_pending_count"
+                            onClick="() => this.onDrilldownClick(this.state.data.invoices_pending_drilldown)"
                         />
                     </div>
                     <div class="col-12 col-md-3">
                         <DashboardsKpiCard
-                            title="labels.lastCreation"
-                            value="formatDateTime(state.data.last_creation_datetime)"
+                            title="this.labels.pendingReceipts"
+                            value="this.state.data.receipts_pending_count"
+                            onClick="() => this.onDrilldownClick(this.state.data.receipts_pending_drilldown)"
+                        />
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <DashboardsKpiCard
+                            title="this.labels.errorInvoices"
+                            value="this.state.data.invoices_error_count"
+                            onClick="() => this.onDrilldownClick(this.state.data.invoices_error_drilldown)"
+                        />
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <DashboardsKpiCard
+                            title="this.labels.errorReceipts"
+                            value="this.state.data.receipts_error_count"
+                            onClick="() => this.onDrilldownClick(this.state.data.receipts_error_drilldown)"
+                        />
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-md-3">
+                        <DashboardsKpiCard
+                            title="this.labels.lastRead"
+                            value="this.formatDateTime(this.state.data.last_read_datetime)"
+                        />
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <DashboardsKpiCard
+                            title="this.labels.lastCreation"
+                            value="this.formatDateTime(this.state.data.last_creation_datetime)"
                         />
                     </div>
                 </div>
